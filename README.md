@@ -1,6 +1,6 @@
 # Compilador CSharp
 
-Front-end didatico para um subconjunto de C#, escrito em C. O lexer original e preservado; o parser descendente recursivo constroi a AST, percorrida pela etapa semantica. Os arquivos .h sao incluidos em main.c para manter a compilacao em uma unidade.
+Front-end didatico para um subconjunto de C#, escrito em C (C99). O lexer gera os tokens, o parser descendente recursivo constroi a AST e a etapa semantica a percorre verificando tipos e escopos.
 
 ## Compilar e executar
 
@@ -11,18 +11,20 @@ make test       # roda os 3 casos de teste
 make clean
 ```
 
-Sem make: `gcc -std=c99 -Wall -Wextra main.c -o compilador`
+Sem make: `gcc -std=c99 -Wall -Wextra *.c -o compilador`
 
 No Eclipse, importe o projeto existente e informe o caminho do arquivo .cs em Run Configurations > Arguments.
 
 ## Arquivos
 
-- main.c: lexer e integracao das etapas.
-- parser.h: analise sintatica e construcao da AST.
-- ast.h: nos, ligacoes, impressao e liberacao da arvore.
-- simbolos.h: tabela de declaracoes e escopos hierarquicos.
-- semantico.h: percurso da AST e verificacao de tipos, declaracoes, atribuicoes, operadores, condicoes, argumentos e retornos.
-- erros.h: armazenamento e exibicao de erros das tres etapas.
+- `lexer.c/.h`: analisador lexico (tokens com linha e coluna).
+- `parser.c/.h`: analise sintatica descendente recursiva e construcao da AST.
+- `ast.c/.h`: nos, ligacoes, impressao e liberacao da arvore.
+- `semantic.c/.h`: percurso da AST e verificacao de tipos, declaracoes, escopos, argumentos e retornos.
+- `simbolos.c/.h`: tabela de simbolos (hash) e escopos hierarquicos.
+- `erros.c/.h`: armazenamento e exibicao de erros das tres etapas.
+- `main.c`: leitura do arquivo e integracao das etapas.
+- `Makefile`: compilacao separada dos modulos.
 
 ## Resultados
 
