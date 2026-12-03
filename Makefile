@@ -23,6 +23,7 @@ test: $(TARGET)
 	-./$(TARGET) testes/correto.cs
 	-./$(TARGET) testes/erros_lexicos_sintaticos.cs
 	-./$(TARGET) testes/erros_semanticos.cs
+	-./$(TARGET) testes/funcoes_escopos.cs
 
 clean:
 	rm -f $(OBJS) $(TARGET) $(TARGET).exe
