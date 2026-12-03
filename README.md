@@ -6,7 +6,7 @@ Front-end didatico para um subconjunto de C#, escrito em C (C99). O lexer gera o
 
 ```sh
 make            # compila (gcc -std=c99 -Wall -Wextra -pedantic)
-make test       # roda os 3 casos de teste
+make test       # roda os 4 casos de teste da pasta testes/
 ./compilador testes/correto.cs
 make clean
 ```
@@ -30,6 +30,30 @@ Tambem e possivel passar varios arquivos de uma vez: `./compilador testes/corret
 Sem make: `gcc -std=c99 -Wall -Wextra *.c -o compilador`
 
 No Eclipse, importe o projeto existente e informe o caminho do arquivo .cs em Run Configurations > Arguments.
+
+## Fluxo de compilacao
+
+```
+codigo .cs --> [lexer] --> tokens --> [parser] --> AST --> [semantico] --> tabela de simbolos + erros
+```
+
+1. **Analise lexica** (`lexer.c`): le o codigo caractere a caractere, ignora espacos e comentarios (`//` e `/* */`) e agrupa os caracteres em tokens, guardando linha e coluna de cada um.
+2. **Analise sintatica** (`parser.c`): consome os tokens seguindo a gramatica (um procedimento por regra, descendente recursivo) e monta a arvore sintatica abstrata (AST).
+3. **Analise semantica** (`semantic.c`): percorre a AST, registra declaracoes na tabela de simbolos e verifica tipos, escopos, chamadas de metodo e retornos.
+
+Os erros de todas as etapas sao acumulados em `erros.c` e exibidos juntos ao final.
+
+### Categorias de tokens
+
+| Categoria | Exemplos |
+|---|---|
+| PALAVRA_CHAVE | `class`, `static`, `void`, `int`, `double`, `string`, `bool`, `if`, `else`, `while`, `for`, `return`, `public`, `private`, `using`, `namespace`, `true`, `false` |
+| IDENTIFICADOR | `x`, `soma`, `Program` |
+| NUMERO | `10`, `3.14` |
+| STRING | `"texto"` |
+| OPERADOR | `+`, `-`, `*`, `/`, `=`, `==`, `!=`, `<=`, `>=`, `&&`, `\|\|`, `++`, `--`, `+=`, `-=` ... |
+| DELIMITADOR | `(`, `)`, `{`, `}`, `[`, `]`, `;`, `,`, `.`, `:` |
+| ERRO | caractere invalido, string ou comentario nao fechado |
 
 ## Arquivos
 
