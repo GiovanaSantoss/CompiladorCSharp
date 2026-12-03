@@ -2,7 +2,8 @@
  * main.c
  *
  *  Created on: 3 de nov. de 2026
- *      Alunos: Arthur Faria, Arthur Santos, Giovana Santos, Sofia Reis
+ *      Alunos: Arthur Faria Fantoni, Arthur Santos Rodrigues,
+ *              Giovana Gonzaga dos Santos, Sofia Laila Silva Reis
  */
 #include <ctype.h>   // isspace, isalpha, isalnum, isdigit
 #include <stdio.h>   // printf, fopen, fread, fseek, ftell, rewind, snprintf
@@ -15,21 +16,26 @@ typedef struct {        // estrutura que representa um token completo
     TipoToken tipo;     // categoria do token
     char lexema[256];   // texto exato lido do código
     int linha;          // linha em que o token aparece
+    int coluna;         // coluna em que o token começa
+    const char *msg;    // mensagem de erro léxico (NULL se não houver)
 } Token;
 
 typedef struct {        // estado do lexer entre chamadas
     char *p;            // posição atual de leitura dentro de src
     int linha;          // linha atual
+    char *iniLinha;     // início da linha atual (para calcular a coluna)
+    int comentAberto;   // 1 se encontrou /* sem */ correspondente
+    int comentLinha, comentColuna; // posição do /* não terminado
 } Lexer;
 
 static const char *nomesTipo[] = {"PALAVRA_CHAVE", "IDENTIFICADOR", "NUMERO", "STRING", "OPERADOR", "DELIMITADOR", "ERRO", "FIM"};   // nomes legíveis, na mesma ordem do enum
 
-static const char *palavrasChave[] = {"class", "static", "void", "int", "string", "bool", "if", "else", "while", "for", "return", "public", "private", "using", "namespace", "true", "false", NULL};   // palavras reservadas, terminadas em NULL
+static const char *palavrasChave[] = {"class", "static", "void", "int", "double", "string", "bool", "if", "else", "while", "for", "return", "public", "private", "using", "namespace", "true", "false", NULL};   // palavras reservadas, terminadas em NULL
 
 static const char *operadores2[] = {"==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "->", NULL};   // operadores de dois caracteres, terminados em NULL
 
 static void imprimeToken(Token t) {                              // recebe um token e imprime uma linha da tabela
-    printf("%-13s%-17s%d\n", t.lexema, nomesTipo[t.tipo], t.linha);   // formata lexema, tipo e linha em colunas
+    printf("%-13s%-17s%-7d%d\n", t.lexema, nomesTipo[t.tipo], t.linha, t.coluna);   // formata lexema, tipo, linha e coluna
 }
 
 static int ehPalavraChave(const char *s) {                       // verifica se o texto é palavra reservada
@@ -50,6 +56,7 @@ static void pulaEspacos(Lexer *lx) {                             // descarta esp
         if (*p == '\n') {                                        // quebra de linha
             lx->linha++;                                         // incrementa o contador de linhas
             p++;                                                 // avança o ponteiro
+            lx->iniLinha = p;                                    // nova linha começa aqui
         }
         else if (isspace((unsigned char)*p)) {                   // espaço, tab ou similar
             p++;                                                 // ignora e avança
@@ -58,12 +65,14 @@ static void pulaEspacos(Lexer *lx) {                             // descarta esp
             while (*p && *p != '\n') p++;                        // avança até o fim da linha
         }
         else if (p[0] == '/' && p[1] == '*') {                   // comentário de bloco
+            int lin = lx->linha, col = (int)(p - lx->iniLinha) + 1;   // posição do /*
             p += 2;                                              // pula o /*
             while (*p && !(p[0] == '*' && p[1] == '/')) {        // enquanto não achar */ nem o fim do texto
-                if (*p == '\n') lx->linha++;                     // conta linhas dentro do comentário
+                if (*p == '\n') { lx->linha++; lx->iniLinha = p + 1; }   // conta linhas dentro do comentário
                 p++;                                             // avança
             }
             if (*p) p += 2;                                      // pula o */ final, se existir
+            else { lx->comentAberto = 1; lx->comentLinha = lin; lx->comentColuna = col; }   // erro: comentário não terminado
         }
         else {                                                   // não é nada que deva ser pulado
             break;                                               // sai do laço
@@ -80,7 +89,16 @@ static Token proximoToken(Lexer *lx) {                           // devolve o pr
     Token t;                                                     // token que será preenchido e devolvido
     pulaEspacos(lx);                                             // descarta o que não é token antes de começar
 
+    t.msg = NULL;                                                // sem erro, por padrão
+    if (lx->comentAberto) {                                      // comentário de bloco não terminado
+        lx->comentAberto = 0;
+        t.tipo = TK_ERRO; t.linha = lx->comentLinha; t.coluna = lx->comentColuna;
+        snprintf(t.lexema, sizeof t.lexema, "/*");
+        t.msg = "Comentario de bloco nao terminado";
+        return t;
+    }
     t.linha = lx->linha;                                         // registra a linha em que o token começa
+    t.coluna = (int)(lx->p - lx->iniLinha) + 1;                  // coluna = distância até o início da linha
     char *ini = lx->p;                                           // guarda o início do lexema
     char *p = lx->p;                                             // ponteiro local que vai avançar pelo lexema
 
@@ -97,15 +115,25 @@ static Token proximoToken(Lexer *lx) {                           // devolve o pr
     }
     else if (isdigit((unsigned char)*p)) {                       // começa com dígito: número inteiro
         while (isdigit((unsigned char)*p)) p++;                  // avança enquanto houver dígitos
+        if (*p == '.' && isdigit((unsigned char)p[1])) {         // parte fracionária: literal real (double)
+            p++;
+            while (isdigit((unsigned char)*p)) p++;
+        }
         copiaLexema(&t, ini, p);                                 // copia o número para o lexema
         t.tipo = TK_NUMERO;                                      // define o tipo
     }
     else if (*p == '"') {                                        // começa com aspas: string
         p++;                                                     // pula a aspas de abertura
         while (*p && *p != '"' && *p != '\n') p++;               // avança até aspas, quebra de linha ou fim do texto
-        if (*p == '"') p++;                                      // inclui a aspas de fechamento, se existir
-        copiaLexema(&t, ini, p);                                 // copia a string com as aspas
-        t.tipo = TK_STRING;                                      // define o tipo
+        copiaLexema(&t, ini, p);                                 // copia a string lida
+        if (*p == '"') {                                         // aspas de fechamento encontrada
+            p++;
+            copiaLexema(&t, ini, p);                             // copia a string com as aspas
+            t.tipo = TK_STRING;                                  // define o tipo
+        } else {                                                 // chegou ao fim da linha sem fechar
+            t.tipo = TK_ERRO;
+            t.msg = "String nao terminada";
+        }
     }
     else if (strchr("(){}[];,.:", *p)) {                         // delimitador de um caractere
         p++;                                                     // avança um caractere
@@ -127,6 +155,7 @@ static Token proximoToken(Lexer *lx) {                           // devolve o pr
         p++;                                                     // avança para não travar o laço
         copiaLexema(&t, ini, p);                                 // guarda o caractere estranho como lexema
         t.tipo = TK_ERRO;                                        // marca como erro
+        t.msg = "Caractere invalido";
     }
 
     lx->p = p;                                                   // salva a nova posição no lexer
@@ -160,10 +189,10 @@ int main(int argc, char *argv[]) {                               // ponto de ent
     src[lidos] = '\0';                                           // coloca o terminador de string no fim
     fclose(arq);                                                 // fecha o arquivo, já não é mais necessário
 
-    Lexer lx = {src, 1};                                         // inicia o lexer apontando para src, na linha 1
+    Lexer lx = {src, 1, src, 0, 0, 0};                                         // inicia o lexer apontando para src, na linha 1
 
     printf("tabela de tokens\n");                              // título da tabela
-    printf("%-13s%-17s%s\n", "lexema", "token", "linha");        // cabeçalho das colunas
+    printf("%-13s%-17s%-7s%s\n", "lexema", "token", "linha", "coluna");   // cabeçalho das colunas
 
     for (;;) {                                                   // repete até encontrar o fim do arquivo
         Token t = proximoToken(&lx);                             // pede o próximo token ao lexer

@@ -1,0 +1,15 @@
+digraph AFD {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];
+  node [shape=circle]; q0;
+  node [shape=doublecircle]; C0 [label="C0\n(op /)"]; ID; INT; REAL; STR; DELIM; OP1; OP2; COM_L; COM_B;
+  node [shape=circle]; R1; S1; CB; CB2; ERR_S [label="ERRO\nstring", shape=box]; ERR_C [label="ERRO\ncoment.", shape=box]; ERR [label="ERRO\ncaractere", shape=box];
+  start [shape=point]; start -> q0;
+  q0 -> ID [label="letra | _"]; ID -> ID [label="letra | dígito | _"];
+  q0 -> INT [label="dígito"]; INT -> INT [label="dígito"]; INT -> R1 [label="."]; R1 -> REAL [label="dígito"]; REAL -> REAL [label="dígito"];
+  q0 -> S1 [label="\""]; S1 -> S1 [label="≠ \" , \\n"]; S1 -> STR [label="\""]; S1 -> ERR_S [label="\\n | EOF"];
+  q0 -> DELIM [label="( ) { } [ ] ; , . :"];
+  q0 -> OP1 [label="+ - * % = < > ! & |"]; OP1 -> OP2 [label="2º caractere\n(== != <= >= && || ++ -- += -= *= /= ->)"];
+  q0 -> C0 [label="/"]; C0 -> COM_L [label="/"]; COM_L -> COM_L [label="≠ \\n"];
+  C0 -> CB [label="*"]; CB -> CB [label="≠ *"]; CB -> CB2 [label="*"]; CB2 -> CB [label="≠ /"]; CB2 -> COM_B [label="/"]; CB -> ERR_C [label="EOF"];
+  q0 -> ERR [label="outro"];
+}
