@@ -11,6 +11,22 @@ make test       # roda os 3 casos de teste
 make clean
 ```
 
+### Menu de testes
+
+Rodando sem argumentos (por exemplo, no Eclipse sem configurar Arguments), o programa abre um menu:
+
+```
+1 - testes/correto.cs
+2 - testes/erros_lexicos_sintaticos.cs
+3 - testes/erros_semanticos.cs
+4 - testes/funcoes_escopos.cs
+5 - Rodar todos
+6 - Digitar o caminho de outro arquivo
+0 - Sair
+```
+
+Tambem e possivel passar varios arquivos de uma vez: `./compilador testes/correto.cs testes/erros_semanticos.cs`
+
 Sem make: `gcc -std=c99 -Wall -Wextra *.c -o compilador`
 
 No Eclipse, importe o projeto existente e informe o caminho do arquivo .cs em Run Configurations > Arguments.

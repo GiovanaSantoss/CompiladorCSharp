@@ -36,5 +36,11 @@ void imprimirErros(void) {
         puts("Nenhum erro encontrado.");
     printf("\nErros lexicos: %d\nErros sintaticos: %d\nErros semanticos: %d\n", contErros[0], contErros[1],
            contErros[2]);
+}
+
+void limparErros(void) { /* zera a tabela de erros para analisar outro arquivo */
     free(erros);
+    erros = NULL;
+    nErros = capErros = 0;
+    contErros[0] = contErros[1] = contErros[2] = 0;
 }

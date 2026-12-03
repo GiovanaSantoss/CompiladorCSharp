@@ -19,5 +19,6 @@ extern int contErros[3];
 
 void registrar(int categoria, Token t, const char *msg);
 void imprimirErros(void);
+void limparErros(void);
 
 #endif /* ERROS_H */

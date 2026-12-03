@@ -5,7 +5,8 @@
  *         Giovana Gonzaga dos Santos, Sofia Laila Silva Reis
  */
 #include <stdio.h>   // printf, fopen, fread, fseek, ftell, rewind
-#include <stdlib.h>  // malloc, free
+#include <stdlib.h>  // malloc, free, atoi
+#include <string.h>  // strcspn
 
 #include "lexer.h"
 #include "ast.h"
@@ -14,17 +15,14 @@
 #include "simbolos.h"
 #include "semantic.h"
 
-int main(int argc, char *argv[]) {                               // ponto de entrada do programa
-    if (argc != 2) {                                             // exige exatamente um argumento
-        printf("Uso: %s arquivo.cs\n", argv[0]);                 // mostra como usar
+static int compilarArquivo(const char *caminho) {               // roda as tres etapas sobre um arquivo
+    FILE *arq = fopen(caminho, "r");                             // abre o arquivo para leitura
+    if (arq == NULL) {                                           // falhou ao abrir
+        printf("Erro ao abrir o arquivo: %s\n", caminho);        // mensagem de erro
         return 1;                                                // encerra com erro
     }
 
-    FILE *arq = fopen(argv[1], "r");                             // abre o arquivo para leitura
-    if (arq == NULL) {                                           // falhou ao abrir
-        printf("Erro ao abrir o arquivo.\n");                    // mensagem de erro
-        return 1;                                                // encerra com erro
-    }
+    printf("\n==================== %s ====================\n", caminho);
 
     fseek(arq, 0, SEEK_END);                                     // move o cursor para o fim
     long tam = ftell(arq);                                       // lê a posição do cursor: o tamanho em bytes
@@ -55,8 +53,53 @@ int main(int argc, char *argv[]) {                               // ponto de ent
     if (!validar) puts("Tabela parcial; verificacao semantica desativada por erros lexicos ou sintaticos.");
     imprimirErros();
     int resultado = contErros[0] || contErros[1] || contErros[2];
-    liberarSimbolos();
+    liberarSimbolos();                                           // limpa as tabelas para o proximo arquivo
+    limparErros();
     freeast(raiz);
     free(src);                                                   // libera a memória do conteúdo lido
     return resultado;
+}
+
+static const char *testes[] = {                                  // casos de teste mostrados no menu
+    "testes/correto.cs",
+    "testes/erros_lexicos_sintaticos.cs",
+    "testes/erros_semanticos.cs",
+    "testes/funcoes_escopos.cs",
+};
+#define N_TESTES (int)(sizeof testes / sizeof testes[0])
+
+static void menu(void) {                                         // menu interativo quando nao ha argumentos
+    char linha[512];
+    for (;;) {
+        printf("\n===== Compilador C# =====\n");
+        for (int i = 0; i < N_TESTES; i++) printf("%d - %s\n", i + 1, testes[i]);
+        printf("%d - Rodar todos\n", N_TESTES + 1);
+        printf("%d - Digitar o caminho de outro arquivo\n", N_TESTES + 2);
+        printf("0 - Sair\nOpcao: ");
+        fflush(stdout);                                          // garante que o menu aparece antes da leitura
+        if (!fgets(linha, sizeof linha, stdin)) return;          // fim da entrada: encerra
+        int op = atoi(linha);
+        if (op == 0) return;
+        if (op >= 1 && op <= N_TESTES) compilarArquivo(testes[op - 1]);
+        else if (op == N_TESTES + 1) for (int i = 0; i < N_TESTES; i++) compilarArquivo(testes[i]);
+        else if (op == N_TESTES + 2) {
+            printf("Caminho do arquivo .cs: ");
+            fflush(stdout);
+            if (!fgets(linha, sizeof linha, stdin)) return;
+            linha[strcspn(linha, "\r\n")] = '\0';             // remove a quebra de linha digitada
+            compilarArquivo(linha);
+        } else printf("Opcao invalida.\n");
+        fflush(stdout);
+    }
+}
+
+int main(int argc, char *argv[]) {                               // ponto de entrada do programa
+    if (argc < 2) {                                              // sem argumentos: abre o menu
+        menu();
+        return 0;
+    }
+    int resultado = 0;
+    for (int i = 1; i < argc; i++)                               // um ou mais arquivos passados como argumento
+        resultado |= compilarArquivo(argv[i]);
+    return resultado;                                            // 1 se algum arquivo teve erros
 }

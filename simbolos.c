@@ -91,4 +91,7 @@ void liberarSimbolos(void) {
         free(scopes);
         scopes = n;
     }
+    tail = NULL;                                     /* deixa a tabela pronta para outro arquivo */
+    scopeid = 0;
+    memset(tabelaHash, 0, sizeof tabelaHash);
 }
